@@ -252,6 +252,7 @@ export default function NurseSettingsPage() {
       return;
     }
 
+    1 
     try {
       // Update password in database
       await updateUser({

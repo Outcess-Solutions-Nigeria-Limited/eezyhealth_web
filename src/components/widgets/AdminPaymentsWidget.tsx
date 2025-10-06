@@ -20,7 +20,7 @@ const AdminPaymentsWidget: React.FC = () => {
   // Ensure payments is always an array
   let payments: PaymentData[] = [];
   if (Array.isArray(paymentsData)) {
-    payments = paymentsData as PaymentData[];
+    payments = paymentsData as unknown as PaymentData[];
   } else if (
     paymentsData &&
     typeof paymentsData === "object" &&
@@ -187,7 +187,7 @@ const AdminPaymentsWidget: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="font-medium text-gray-900">
-                    ₦{payment.amount.toFixed(2)}
+                    ₦{Number(payment.amount).toFixed(2)}
                   </h4>
                   <p className="text-sm text-gray-600">
                     {payment.patient_name || "Unknown Patient"}
