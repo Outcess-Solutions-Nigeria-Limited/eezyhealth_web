@@ -59,14 +59,35 @@ export default function DocumentReviewModal({
   const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());
   const [docComments, setDocComments] = useState<Record<string, string>>({}); // Individual comments per document
   const [showGeneralInput, setShowGeneralInput] = useState<boolean>(false);
+  // Status changes made while the modal is open, so reviewed docs update in place
+  const [reviewedDocs, setReviewedDocs] = useState<
+    Record<string, { status: DocStatus; comment: string }>
+  >({});
   const [updateUploadStatus, { isLoading: isSubmitting }] =
     useUpdateUploadStatusMutation();
 
   // Support aggregated payloads that contain a documents array
   const root = upload as Partial<AggregateUpload> & Partial<DocItem>;
-  const documents: DocItem[] = Array.isArray(root?.documents)
-    ? root.documents
-    : [upload as DocItem];
+  const documents: DocItem[] = (
+    Array.isArray(root?.documents) ? root.documents : [upload as DocItem]
+  ).map((doc) =>
+    reviewedDocs[doc.id] ? { ...doc, ...reviewedDocs[doc.id] } : doc
+  );
+
+  const markReviewed = (ids: string[], status: DocStatus, comments: Record<string, string>) => {
+    setReviewedDocs((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => {
+        next[id] = { status, comment: comments[id] };
+      });
+      return next;
+    });
+    setSelectedDocs((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  };
   const doctorIdForDocs: string | undefined = root?.doctorId;
 
   // Get pending documents that can be selected
@@ -76,6 +97,7 @@ export default function DocumentReviewModal({
   useEffect(() => {
     setReviewComment((upload as DocItem)?.comment || "");
     setActionType(null);
+    setReviewedDocs({});
   }, [upload]);
 
   /** ─── Update document status ─── */
@@ -97,6 +119,8 @@ export default function DocumentReviewModal({
 
     setActionType(newStatus as "approved" | "rejected");
 
+    const finalComment = docComment.trim() || "Approved by admin";
+
     try {
       const result = await updateUploadStatus({
         uploadId: doc.id,
@@ -104,13 +128,13 @@ export default function DocumentReviewModal({
         name: (doc.name ?? doc.fileName) || "Document",
         downloadUrl: doc.downloadUrl || "",
         status: newStatus,
-        comment: docComment.trim() || "Approved by admin",
+        comment: finalComment,
         reviewedBy: currentReviewer,
       }).unwrap();
 
       toast.success(result?.message || `Document ${newStatus} successfully.`);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      onClose();
+      // Keep the modal open so the admin can continue reviewing other documents
+      markReviewed([doc.id], newStatus, { [doc.id]: finalComment });
     } catch (error: any) {
       console.error("Error updating document status:", error);
 
