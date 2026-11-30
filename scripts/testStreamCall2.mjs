@@ -1,7 +1,8 @@
 import { StreamClient } from '@stream-io/node-sdk';
 
-const apiKey = '4g6sfwegs7he';
-const secret = 'vng293q8xyem3xxt4s8bht87483bxytdudv53s7yzh8z42em3vnt4svqu9hcd6nr';
+const apiKey = process.env.STREAM_API_KEY;
+const secret = process.env.STREAM_API_SECRET;
+if (!apiKey || !secret) throw new Error('Set STREAM_API_KEY and STREAM_API_SECRET env vars');
 const client = new StreamClient(apiKey, secret);
 
 async function checkCall() {

@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # NEXT_PUBLIC_* values are meant to be public: Next.js bakes them into the browser JavaScript.
+  # Firebase web config (apiKey etc.) is public by design and protected by Firebase Auth rules / authorized domains.
+  # Real secrets (FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL, STREAM_API_SECRET) are NOT listed here, so they stay scanned.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_API_URL,NEXT_PUBLIC_APP_DESCRIPTION,NEXT_PUBLIC_APP_NAME,NEXT_PUBLIC_APP_VERSION,NEXT_PUBLIC_FIREBASE_API_KEY,NEXT_PUBLIC_FIREBASE_APP_ID,NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,NEXT_PUBLIC_FIREBASE_CLOUD_FUNCTIONS_URL,NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,NEXT_PUBLIC_FIREBASE_PROJECT_ID,NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,NEXT_PUBLIC_GOOGLE_CLIENT_ID"
+  # The Firebase messaging service worker must contain the public web config.
+  SECRETS_SCAN_OMIT_PATHS = "public/firebase-messaging-sw.js,.next/cache/**"
